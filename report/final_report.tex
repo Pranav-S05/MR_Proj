@@ -16,7 +16,8 @@
 \title{Calibrated Confidence for Kilometre-Scale\\Feed-Forward SLAM}
 
 \author{\IEEEauthorblockN{Kavish Vora \qquad Pranav Srivastava \qquad Mehrish Khan}
-\IEEEauthorblockA{Mobile Robotics, Monsoon 2026, IIIT Hyderabad}}
+\IEEEauthorblockA{Mobile Robotics, Monsoon 2026, IIIT Hyderabad\\
+Code and reproduction instructions: \url{https://github.com/Parzival-07/MR_Project}}}
 
 \maketitle
 
@@ -119,7 +120,8 @@ signed-rank test and give a bootstrap 95\% interval of the change of the mean.
 
 \textbf{Baseline check.} VGGT-Long's own code at 30/15 gives a mean ATE of 44.70\,m over the eleven drives; the paper
 reports 44.713\,m for chunk 30 \cite{vggtlong}, and every drive agrees within 1.3\%. All runs use one RTX~A4000 (16\,GB)
-in bfloat16.
+in bfloat16. The repository linked above holds the code, the per-seam data behind every table, the fitted
+coefficients and the commands that reproduce each table and figure. We train no model, so there are no WandB logs.
 
 \begin{figure*}[t]
 \centering

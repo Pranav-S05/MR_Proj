@@ -190,12 +190,14 @@ for (v, name), ourv in zip(UPSTREAM, ("first_w30_o15", "first_w75_o30")):
         head = "C4 against plain" if len(seqs) == 11 else f"C4 against plain, interim, {len(seqs)} of 11 drives"
         w(f"- {head}: {stat_line(paired(rows, C4))}")
         w(f"- Largest gap between upstream and our pipeline on these drives: {100 * gap:.0f}%.")
-        mid = {r["sequence"]: float(r["ate_rmse_m"]) for r in csv.DictReader(open(ROOT / "results" / "mid" / "upstream.csv"))
-               if r["window"] == "30" and r["overlap"] == "15"}
+        mid_csv = ROOT / "results" / "mid" / "upstream.csv"  # mid-submission runs; not part of the public repository
+        mid = {r["sequence"]: float(r["ate_rmse_m"]) for r in csv.DictReader(open(mid_csv))
+               if r["window"] == "30" and r["overlap"] == "15"} if mid_csv.exists() else {}
         # VGGT-Long paper v2 (arXiv 2507.16443v2), Table 1, row "Chunk Size=30", checked against the PDF (notes/citation_check.md)
         paper = dict(zip([f"{k:02d}" for k in range(11)], [9.06, 96.20, 99.95, 19.76, 11.36, 10.20, 10.04, 4.00, 139.79, 50.53, 40.94]))
-        w("- Baseline check, mid-submission: upstream plain at 30/15 now / mid-submission upstream run: "
-          + "; ".join(f"{s} {rows['none'][s][1]:.3f} / {mid[s]:.3f}" for s in ("00", "02", "05", "07")) + ".")
+        if mid:
+            w("- Baseline check, mid-submission: upstream plain at 30/15 now / mid-submission upstream run: "
+              + "; ".join(f"{s} {rows['none'][s][1]:.3f} / {mid[s]:.3f}" for s in ("00", "02", "05", "07")) + ".")
         if len(seqs) == 11:
             w("- Baseline check, paper: upstream plain at 30/15 now / VGGT-Long paper v2, Table 1, chunk 30 (checked against "
               "the PDF): " + "; ".join(f"{s} {rows['none'][s][1]:.2f} / {paper[s]:.2f}" for s in seqs)
