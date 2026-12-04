@@ -270,78 +270,87 @@ we compared KITTI's ground truth with their poses to confirm the height gaps at 
 
 ## Part 3: what to say, slide by slide (about 15 minutes)
 
-Aim for about one minute per slide; spend more on 7, 8, 10 and 12.
+17 talk slides plus 3 extra slides for questions. About 50 seconds per slide; spend more on 8, 9, 11 and 13.
+Slides 6 and 7 reveal step by step: press the arrow once more for the last bar and the conclusion.
 
 **1. Title.** "We work on VGGT-Long, a feed-forward SLAM system for kilometre-long drives. Our question was whether
 the network's own confidence can make its pose graph better. The picture is drive 08, reconstructed with our
 correction."
 
-**2. VGGT-Long.** "VGGT gives poses, depth and confidence in one pass, but only for a few dozen frames. VGGT-Long cuts
+**2. Motivation.** "This is drive 08 with VGGT-Long as it is. Black is the true path, red is VGGT-Long. The map
+shrinks as the car drives, so the error reaches 140 m. Why does this happen, and can the network's own confidence
+fix it?"
+
+**3. VGGT-Long.** "VGGT gives poses, depth and confidence in one pass, but only for a few dozen frames. VGGT-Long cuts
 a drive into windows of 30 frames that share 15 with the next, runs VGGT on each, aligns neighbours on the shared
 frames (a seam, which is a Sim(3) with a scale), adds loop closures found by place recognition, and solves a pose
 graph. Every edge has the same weight. We use all 11 KITTI drives with ground truth, 22 km, and three window sizes.
 Its mean error at 30/15 is 44.7 m, the same as in its paper."
 
-**3. Hypothesis.** "Some seams are clearly worse than others, and VGGT already reports a confidence per pixel. So our
+**4. Hypothesis.** "Some seams are clearly worse than others, and VGGT already reports a confidence per pixel. So our
 hypothesis: calibrated confidence gives better edge weights. We asked three questions: can the confidence be
 calibrated, do calibrated weights help, and if not, where is the error. Every fit is leave one drive out, so a drive
 never helps fit its own correction."
 
-**4. Calibration.** "Against LiDAR on 338 million held-out pixels, the confidence does rank errors, but its scale is
+**5. Calibration.** "Against LiDAR on 338 million held-out pixels, the confidence does rank errors, but its scale is
 wrong: error falls slower than the training loss assumes. An isotonic curve fitted on other drives brings the
 calibration error from 0.40 to 0.17, better than the published power-law fix. So the signal is there."
 
-**5. No weighting helps.** "Now the surprise. Six weightings, all within 3% of each other. Even the oracle, which uses
+**6. No weighting helps.** "Now the surprise. Six weightings, all within 3% of each other. Even the oracle, which uses
 the true error of every edge, does not help. So better weights are not what is missing. We had to find out where the
 error actually is."
 
-**6. Oracle breakdown.** "We know the true poses, so we can compute what every seam should have been. Replacing
+**7. Oracle breakdown.** "We know the true poses, so we can compute what every seam should have been. Replacing
 rotations or translations by the truth changes almost nothing. Replacing only the scale cuts the error by 68%. The
 problem is one number per seam."
 
-**7. The bias.** "And that scale error is a bias: positive on every drive. Left plot: inside a window, VGGT makes the
+**8. The bias.** "And that scale error is a bias: positive on every drive. Left plot: inside a window, VGGT makes the
 first steps too long and the last steps too short. A seam compares the end of one window with the start of the next,
 so its scale always comes out too small, and the map shrinks along the drive, 17 times on average without loops.
 Right plot: the bias is larger when the car moves a lot relative to scene depth."
 
-**8. Why weights cannot fix it.** "A loop leaves a mismatch, and least squares spreads it according to the weights. For
+**9. Why weights cannot fix it.** "A loop leaves a mismatch, and least squares spreads it according to the weights. For
 random noise, good weights help. But if every seam has the same error, spreading evenly is already right, and that is
 what equal weights do. Our simulation with each drive's real numbers confirms it. Weights act on the variance, the
 error is in the mean. So we calibrate the mean."
 
-**9. Method.** "We add a correction c to the log of every seam scale. It comes from two things VGGT-Long already
+**10. Method.** "We add a correction c to the log of every seam scale. It comes from two things VGGT-Long already
 computes: a second scale estimate from the two windows' depth maps of the same pixels, and how far the car travelled
 relative to scene depth. A linear fit on the first, an isotonic curve on the second, both fitted on the other ten
 drives. No retraining, no extra inference, about 30 lines in VGGT-Long's code."
 
-**10. Main result.** "In VGGT-Long's own code at 30/15, the mean error drops from 44.7 to 28.1 metres, 37%. Eight
+**11. Main result.** "In VGGT-Long's own code at 30/15, the mean error drops from 44.7 to 28.1 metres, 37%. Eight
 drives improve, one is unchanged, two get slightly worse, 00 and 07, by about a metre and half a metre. The paired
 test gives p = 0.019. The biggest gains are on the long drives with strong drift, 02 and 08, but even without them
 the mean drops by 20%."
 
-**11. Maps.** "This is what it looks like from above. Without the correction the map shrinks, and loop closure cannot
+**12. Maps.** "This is what it looks like from above. Without the correction the map shrinks, and loop closure cannot
 pull the long middle parts back. With it, the shapes match the ground truth much better."
 
-**12. 3D view.** (If live, drag it around.) "Drive 08 in 3D, same network passes on both sides; only one number per
+**13. 3D view.** (If live, drag it around.) "Drive 08 in 3D, same network passes on both sides; only one number per
 seam changed. Left, 140 metres error; right, 60."
 
-**13. Three window sizes.** "We also ran 60/30 and 75/30 on all drives. With bigger windows the bias per frame is
+**14. Three window sizes.** "We also ran 60/30 and 75/30 on all drives. With bigger windows the bias per frame is
 about five times smaller, and the shrinking without loops drops from 17 times to under 2. Most drives still improve,
 but a few get clearly worse, so the mean barely changes and the gain is not significant. What is left at large
 windows is mostly random from seam to seam, which a correction of the mean cannot remove. So: clear gain at 30/15, no
 reliable gain at larger windows."
 
-**14. False loops.** "There is one place where calibrated weights do matter: robustness. We added fake loop closures
+**15. False loops.** "There is one place where calibrated weights do matter: robustness. We added fake loop closures
 and used the DCS robust kernel. With equal weights, a single fake loop breaks it on every drive. On drive 02, the
 hardest one, calibrated confidence is the only weighting that keeps all true loops and still rejects up to four fake
 ones. But no weighting is robust on every drive."
 
-**15. Summary.** "VGGT's confidence can be calibrated, but as an edge weight it does not improve accuracy, because the
-error is a bias in the seam scale. Calibrating the mean of that scale cuts VGGT-Long's error by 37% at 30/15 with no
-extra inference. Limits: one dataset, coefficients per window size, no reliable gain at larger windows. Thank you."
+**16. Limitations and next steps.** "One dataset and one camera, 11 drives; the coefficients are refitted for each
+window size; no reliable gain at large windows. Next: a less noisy seam scale, a second dataset, and the cause of the
+in-window stretch."
 
-Backup slides (only if asked): all 11 trajectories; scale drift without loops per drive; per-drive ATE at the three
-window sizes.
+**17. What we contribute.** "Three things. The confidence can be calibrated without training. The trajectory error
+is a bias in the seam scale, so weights cannot remove it. Calibrating its mean cuts VGGT-Long's error by 37%.
+Thank you." Leave this slide up during questions.
+
+Extra slides 18 to 20 (only if asked): all 11 trajectories; scale drift without loops per drive; error per
+drive at the three window sizes.
 
 ---
 
