@@ -1,8 +1,8 @@
 # CLAUDE.md: project memory for continuing work
 
 Mobile Robotics course project (IIIT Hyderabad, Monsoon 2026). Team: Kavish Vora, Pranav Srivastava, Mehrish Khan.
-Proposal: `mobile_robotics_2026.pdf`. Mentor brief: `Project_Context.md`. Plain-language overview:
-`docs/explained_simply.md`. Current state: `docs/status.md`. How to run: `README.md`.
+Proposal: `mobile_robotics_2026.pdf`. Mentor brief: `Project_Context.md`. Plain-language guide:
+`docs/final_guide.md`. Current state: `docs/status.md`. How to run: `README.md`.
 
 ## State (2026-10-26): full mid-submission run DONE
 Everything ran on Phoenix (logs + driver scripts in `results/mid/run_info/`): upstream VGGT-Long at 30/15, 60/30,

@@ -64,33 +64,24 @@ on eleven drives (8 better, 2 worse, $p=0.019$). We also report where it does no
 
 \section{Related work}
 
-\textbf{Feed-forward reconstruction of long sequences.} DUSt3R \cite{dust3r} and MASt3R \cite{mast3r} regress point maps
-with confidence for image pairs; VGGT \cite{vggt} handles many views and predicts cameras, relative to its first input
-frame. VGGT-Long \cite{vggtlong} chunks long drives and joins the chunks with confidence-weighted Sim(3) alignment, SALAD
-\cite{salad} loop retrieval and an equal-weight Sim(3) pose graph. VGGT-SLAM \cite{vggtslam} and VGGT-SLAM~2.0
-\cite{vggtslam2} build submap graphs; the latter notes that the first frame of a submap ``is also unequally
-influential''. $\pi^3$ \cite{pi3} removes the fixed reference view, which ``can lead to instability and failures if the
-reference is suboptimal''. MASt3R-SLAM \cite{mast3rslam} is a dense SLAM system on MASt3R.
+\textbf{Feed-forward reconstruction of long sequences.} VGGT \cite{vggt} predicts cameras, depth, point maps and a
+per-pixel confidence for many views in one forward pass, with all cameras expressed relative to its first input frame.
+VGGT-Long \cite{vggtlong} applies it to kilometre-long drives: it cuts the drive into overlapping chunks, joins
+neighbouring chunks with a confidence-weighted Sim(3) alignment, finds loop closures with the place-recognition model
+SALAD \cite{salad}, and solves a Sim(3) pose graph with equal edge weights. We use VGGT-Long unchanged as our baseline.
 
-\textbf{Scale drift in chunked feed-forward SLAM.} Sim(3) graphs for monocular scale drift go back to Strasdat et
-al.~\cite{strasdat}. Several recent works report that chunked VGGT pipelines shrink the map. VGGT-Bridge \cite{bridge}
-measures the Umeyama scale of every sequential seam (mean $\log s=-0.037$ on KITTI, ``roughly 3.6\% smaller scale than
-its predecessor''), attributes it to VGGT anchoring each chunk at its first frame, shows that the sign flips for coarse
-chunks fed in reverse order, and adds reversed coarse chunks as skip edges (on drive 08 this raises the network inference time of its base system
-from 197.6\,s to 307.9\,s). VGGT-Align
-\cite{align} reports that VGGT-Long's scale drops to ``approximately 0.5'' on drive 08, calls it ``compounding bias rather
-than zero-mean noise'', and replaces the seam scale with a road-plane scale. VGGT-Motion \cite{motion} observes ``a
-systematic bias at submap boundaries'', AMB3R-SLAM \cite{amb3r} uses the middle frame of each submap as reference, and
-LongStream \cite{longstream} names ``reference and scale biases''. We build on these observations; what we add is the
-oracle breakdown, the measurement inside the windows, the explanation of why edge weighting cannot help, and a
-correction learned from data that needs neither extra inference nor a road.
+\textbf{Scale drift in chunked pipelines.} VGGT-Bridge \cite{bridge} measures the scale of every sequential seam of a
+chunked VGGT pipeline and finds that each chunk comes out ``roughly 3.6\% smaller scale than its predecessor'' on KITTI
+(mean $\log s=-0.037$). It attributes this to VGGT anchoring each chunk at its first frame and adds extra coarse
+chunks, fed in reverse order, as skip edges in the graph, which costs additional network inference. We build on this
+observation; what we add is the oracle breakdown, the measurement of the error inside the windows, the explanation of
+why edge weighting cannot help, and a correction learned from data that needs no extra inference.
 
-\textbf{Confidence and calibration.} Confidence heads are trained with a loss of the form $Ce-\alpha\log C$ \cite{kendall}.
-The audit of Deng et al.~\cite{audit} finds the confidence of seven feed-forward models off ``by at least 2.4$\times$''
-and proposes a power-law correction; Srinivasan and Nordstr\"om \cite{knows} show that VGGT's point-map confidence
-predicts pose failure worse than a probe on its features (ROC-AUC 79.7\% against 93.5\%); GeoCond \cite{geocond} learns
-pose-level reliability for graph weighting. We calibrate with isotonic regression \cite{kuleshov}. Dynamic Covariance
-Scaling (DCS) \cite{dcs} protects pose graphs against false loops.
+\textbf{Confidence and calibration.} The calibration audit of Deng et al.~\cite{audit} finds that the confidence of
+feed-forward 3D models is badly calibrated and proposes a power-law correction, which we use as a baseline. We
+calibrate instead with isotonic regression \cite{kuleshov}, a monotone curve fitted to data. Dynamic Covariance
+Scaling (DCS) \cite{dcs} is a robust kernel that lets a pose graph switch off loop closures that disagree with the rest
+of the graph.
 
 \section{Setup}
 \label{sec:setup}
@@ -384,9 +375,7 @@ the window should reduce it. At 30/15 it does the opposite: the pooled bias rise
 11 of 11 drives, and the mean ATE rises from 45.66 to 52.43\,m (without loops 77.48 to 95.17\,m). The in-window profile
 keeps its shape for any reference; only the steps next to the reference change.
 
-\textbf{Context.} MASt3R-SLAM \cite{mast3rslam} (our run of the released code, checked on TUM fr1/desk, where it gives
-0.016\,m as in its paper) loses tracking on all four drives we ran (00, 02, 05, 07; 6\% to 45\% of the path tracked), as
-VGGT-Long reports. Larger chunks are still more accurate than calibrated small ones: plain VGGT-Long at 75/30 gives
+\textbf{Context.} Larger chunks are still more accurate than calibrated small ones: plain VGGT-Long at 75/30 gives
 24.61\,m in our runs, and the paper reports 26.36\,m and 22.72\,m for chunks 60 and 90 \cite{vggtlong}. Calibration
 offers a smaller error at the 30-frame chunk, with 9.5\,GB peak GPU memory instead of 13.1\,GB at 75/30, not a better
 result than large chunks.
@@ -408,8 +397,8 @@ setting. Its form (which features, fusion and curve) was chosen on these same dr
 drive they correct, but a test on drives not used for any choice would be stronger. With eleven drives the statistics are limited, and two drives get worse even where
 the mean improves. The ground truth is inconsistent in height at revisits of 02, 08 and 09, which affects all methods
 equally but limits what loop-closed ATE can measure there. Our edge labels come from fitting window gauges to GPS/INS
-poses, not from an independent sensor. We did not test other feed-forward models, such as $\pi^3$, which has no
-reference frame and may not show the in-window profile.
+poses, not from an independent sensor. We did not test other feed-forward models, in particular models
+without a reference frame, which may not show the in-window profile.
 
 Three directions follow. First, a lower-noise estimate of the seam scale, for example weighting the alignment points by
 depth, is what larger chunks would need, since their remaining error is random rather than a bias. Second, the
@@ -427,39 +416,12 @@ limits on kilometer-scale long RGB sequences,'' in \emph{Proc. ICRA}, 2026. arXi
 suite,'' in \emph{Proc. CVPR}, 2012.
 \bibitem{dcs} P.~Agarwal, G.~D.~Tipaldi, L.~Spinello, C.~Stachniss, and W.~Burgard, ``Robust map optimization using dynamic
 covariance scaling,'' in \emph{Proc. ICRA}, 2013.
-\bibitem{dust3r} S.~Wang, V.~Leroy, Y.~Cabon, B.~Chidlovskii, and J.~Revaud, ``DUSt3R: Geometric 3D vision made easy,'' in
-\emph{Proc. CVPR}, 2024.
-\bibitem{mast3r} V.~Leroy, Y.~Cabon, and J.~Revaud, ``Grounding image matching in 3D with MASt3R,'' in \emph{Proc. ECCV},
-2024.
 \bibitem{salad} S.~Izquierdo and J.~Civera, ``Optimal transport aggregation for visual place recognition,'' in \emph{Proc.
 CVPR}, 2024.
-\bibitem{vggtslam} D.~Maggio, H.~Lim, and L.~Carlone, ``VGGT-SLAM: Dense RGB SLAM optimized on the SL(4) manifold,'' in
-\emph{Proc. NeurIPS}, 2025.
-\bibitem{vggtslam2} D.~Maggio and L.~Carlone, ``VGGT-SLAM 2.0: Real-time dense feed-forward scene reconstruction,''
-arXiv:2601.19887, 2026.
-\bibitem{pi3} Y.~Wang \emph{et al.}, ``$\pi^3$: Permutation-equivariant visual geometry learning,'' in \emph{Proc. ICLR},
-2026. arXiv:2507.13347.
-\bibitem{mast3rslam} R.~Murai, E.~Dexheimer, and A.~J.~Davison, ``MASt3R-SLAM: Real-time dense SLAM with 3D reconstruction
-priors,'' in \emph{Proc. CVPR}, 2025.
-\bibitem{strasdat} H.~Strasdat, J.~M.~M.~Montiel, and A.~J.~Davison, ``Scale drift-aware large scale monocular SLAM,'' in
-\emph{Proc. RSS}, 2010.
 \bibitem{bridge} S.~Choi, H.~Bae, S.~Baek, and J.~Kim, ``VGGT-Bridge: Beyond sequential pose graphs via coarse-stride skip
 edges,'' in \emph{Proc. ACCV}, 2026. arXiv:2610.06594v2.
-\bibitem{align} W.~Zhang \emph{et al.}, ``VGGT-Align: Bridging local reconstruction and global consistency for
-long-sequence 3D reconstruction,'' in \emph{Proc. ACM MM}, 2026. arXiv:2608.15260.
-\bibitem{motion} Z.~Xiong, C.~Zhang, Q.~Xu, and W.~Tao, ``VGGT-Motion: Motion-aware calibration-free monocular SLAM for
-long-range consistency,'' arXiv:2602.05508, 2026.
-\bibitem{amb3r} H.~Wang and L.~Agapito, ``AMB3R-SLAM: Kilometer-scale SLAM with hierarchical backend,'' arXiv:2609.19518,
-2026.
-\bibitem{longstream} C.~Cheng \emph{et al.}, ``LongStream: Long-sequence streaming autoregressive visual geometry,''
-arXiv:2602.13172, 2026.
-\bibitem{kendall} A.~Kendall and Y.~Gal, ``What uncertainties do we need in Bayesian deep learning for computer vision?,''
-in \emph{Proc. NeurIPS}, 2017.
 \bibitem{audit} N.~N.~Deng, Q.~Cheng, N.~Zeller, and D.~Cremers, ``A calibration audit of confidence in feed-forward 3D
 reconstruction models,'' arXiv:2608.29705, 2026.
-\bibitem{knows} A.~T.~Srinivasan and D.~Nordstr\"om, ``Does VGGT know what it does not know?,'' arXiv:2610.35806, 2026.
-\bibitem{geocond} D.~Ahmedt-Aristizabal, M.~A.~Armin, R.~Tsuchida, and L.~Petersson, ``GeoCond: A conditioning-aware
-reliability adapter for feed-forward 3D reconstruction,'' in \emph{Proc. WACV}, 2027. arXiv:2609.18465.
 \bibitem{kuleshov} V.~Kuleshov, N.~Fenner, and S.~Ermon, ``Accurate uncertainties for deep learning using calibrated
 regression,'' in \emph{Proc. ICML}, 2018.
 \bibitem{umeyama} S.~Umeyama, ``Least-squares estimation of transformation parameters between two point patterns,''

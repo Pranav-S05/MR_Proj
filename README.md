@@ -5,7 +5,7 @@ overlapping windows, joining neighbouring windows with Sim(3) "seams", closing l
 which every edge gets the same weight. We measure whether VGGT's per-pixel confidence predicts the real error of those
 seams and loops, turn it into calibrated per-edge uncertainties (7x7 information matrices), and compare the resulting
 trajectories against equal weights, raw confidence, geometry-only weights, a power-law baseline and VGGT-Long itself.
-Proposal: [mobile_robotics_2026.pdf](mobile_robotics_2026.pdf). Plain-language explanation: [docs/explained_simply.md](docs/explained_simply.md).
+Proposal: [mobile_robotics_2026.pdf](mobile_robotics_2026.pdf). Plain-language explanation of the report and the talk: [docs/final_guide.md](docs/final_guide.md).
 
 ## Status (26 Oct 2026)
 
@@ -168,6 +168,10 @@ Notes: `docs/final_findings.md` (log of all numbers), `docs/final_plan.md` (prot
 (every quoted number of other papers checked against its PDF).
 
 ## Background documents
-[docs/explained_simply.md](docs/explained_simply.md) (start here), [docs/proposal_review.md](docs/proposal_review.md)
-(corrections and related work, incl. GeoCond), [docs/plan_and_protocol.md](docs/plan_and_protocol.md),
-[docs/status.md](docs/status.md), [docs/start_here.md](docs/start_here.md), [CLAUDE.md](CLAUDE.md) (working notes).
+[docs/final_guide.md](docs/final_guide.md) (start here: report explained, cited papers, talk script),
+[docs/status.md](docs/status.md) (mid-submission state), [CLAUDE.md](CLAUDE.md) (working notes).
+
+## Slides
+`slides/index.html` (reveal.js, works offline; open in Chrome or Edge, `F` for fullscreen; slide 12 is an
+interactive 3D view of drive 08). `slides/slides.pdf` is the static export: `python slides/export_pdf.py`.
+The 3D data and stills come from `python scripts/make_slide_assets.py --src <upstream runs> --seq 08`.
